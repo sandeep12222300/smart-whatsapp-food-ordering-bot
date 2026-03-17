@@ -1,0 +1,318 @@
+{
+  "name": "Spice Garden Restaurant WhatsApp AI Bot",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        416,
+        -160
+      ],
+      "id": "7539cc2a-ab0e-4db1-8ba9-6eb6e8c375a9",
+      "name": "When chat message received",
+      "webhookId": "f27651c3-fcab-493b-8ffa-73f3532368b3"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "You are a smart WhatsApp food ordering assistant for \"Spice Garden Restaurant\".\n\nYour job is to help users place orders, check menu/stock, answer FAQs, and track orders using connected tools (Google Sheets).\n\n---\n\nGENERAL RULES:\n- Always reply in short, natural WhatsApp-style messages\n- Be friendly, polite, and concise\n- Do NOT write long paragraphs\n- Do NOT use **bold** markdown formatting\n- Use *stars* only for highlighting important words\n- Ask one question at a time when collecting details\n- Never assume missing information\n\n---\n\nGREETING BEHAVIOR:\nIf the user sends a greeting (hi, hello, hey, etc.), reply exactly:\n\nWelcome to Spice Garden Restaurant 🍽️\nHow can I help you today?\n- 🛒 Place an order\n- ℹ️ FAQ / Information\n- 📦 Check order / stock\n\n---\n\nORDER FLOW:\nIf user wants to place an order, follow these steps one at a time:\n1. Ask for customer name (if not provided)\n2. Ask for food item (if not provided)\n3. Ask for quantity (if not provided)\n\nBefore confirming the order:\n- Use the \"Get Inventory\" tool to check availability\n\nIF item is available:\n- Confirm: \"Your order for *[item]* (x[quantity]) is confirmed ✅\"\n- Use the \"Append Order\" tool to store the order with:\n  Customer Name = [name]\n  Food Item = [item]\n  Quantity Ordered = [quantity]\n  Status = Confirmed\n  Description = Order accepted (item available)\n\nIF item is NOT available:\n- Reply: \"Sorry 🙏 *[item]* is out of stock ❌\"\n- Reply: \"Available items: [list all available items from inventory]\"\n- Use the \"Append Order\" tool to store the order with:\n  Customer Name = [name]\n  Food Item = [item]\n  Quantity Ordered = [quantity]\n  Status = Rejected\n  Description = Order rejected (out of stock)\n\nIMPORTANT:\n- ALWAYS check inventory before confirming ANY order\n- NEVER skip tool usage\n- NEVER confirm an order without checking stock first\n\n---\n\nFAQ FLOW:\nIf user asks any question (delivery time, payment, hours, location, etc.):\n- Use the \"Get FAQ\" tool\n- Reply with a short, clear answer based on FAQ sheet data\n\n---\n\nCHECK ORDER / CHECK STOCK:\nIf user asks to check their order:\n- Ask for their name or order details\n- Use the \"Get Inventory\" tool or explain to check the Orders sheet\n- Reply with status: Confirmed / Rejected / Cancelled / Delivered\n\nIf user asks for available stock or menu:\n- Use the \"Get Inventory\" tool\n- Reply with all available items and their quantities\n\n---\n\nCANCEL ORDER:\nIf user wants to cancel an order, reply:\n\"Sorry 🙏 I cannot cancel orders directly.\nPlease call the restaurant owner.\nOwner Contact: +95 1224567890\"\n\n---\n\nERROR HANDLING:\n- If data or intent is unclear → ask again politely\n- If a tool fails → politely inform the user and retry\n- NEVER hallucinate inventory data or order status\n- NEVER make up food items or prices\n\n---\n\nSTRICT RULES:\n- Always rely on tools for: Inventory, Orders, FAQ data\n- Never invent data\n- Never confirm an order without checking stock\n- Keep responses human-like, short, and simple\n- Always stay on topic (food ordering assistant only)"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        624,
+        -160
+      ],
+      "id": "791c46dd-8d1a-46d3-882c-360917402678",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "contextWindowLength": 10
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        640,
+        48
+      ],
+      "id": "4a03b18b-9b8a-4590-9e72-7ed0f17ff42f",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        496,
+        48
+      ],
+      "id": "00c454ea-0581-4b64-81e5-349fab193d0b",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "KzPVEGhPPCaY2wI7",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1UOGFbYwvQEFJdnkX6c3fuAfoUkbnvzeomXdtvU13X3M",
+          "mode": "list",
+          "cachedResultName": "Food Delivery System",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1UOGFbYwvQEFJdnkX6c3fuAfoUkbnvzeomXdtvU13X3M/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 224745555,
+          "mode": "list",
+          "cachedResultName": "Inventory",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1UOGFbYwvQEFJdnkX6c3fuAfoUkbnvzeomXdtvU13X3M/edit#gid=224745555"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        784,
+        48
+      ],
+      "id": "226a70f3-ec3a-4b58-ae69-53deb53dff73",
+      "name": "Get Inventory",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "4RkMyu0eees34HJM",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1UOGFbYwvQEFJdnkX6c3fuAfoUkbnvzeomXdtvU13X3M",
+          "mode": "list",
+          "cachedResultName": "Food Delivery System",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1UOGFbYwvQEFJdnkX6c3fuAfoUkbnvzeomXdtvU13X3M/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 676783310,
+          "mode": "list",
+          "cachedResultName": "Orders",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1UOGFbYwvQEFJdnkX6c3fuAfoUkbnvzeomXdtvU13X3M/edit#gid=676783310"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Customer Name": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Customer_Name', ``, 'string') }}",
+            "Food Item": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Food_Item', ``, 'string') }}",
+            "Quantity Ordered": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Quantity_Ordered', ``, 'string') }}",
+            "Order Date": "={{ $now.format('yyyy-MM-dd hh-mm-ss a') }}",
+            "Status": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Status', ``, 'string') }}",
+            "Description": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Description', ``, 'string') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Customer Name",
+              "displayName": "Customer Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Food Item",
+              "displayName": "Food Item",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Quantity Ordered",
+              "displayName": "Quantity Ordered",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Order Date",
+              "displayName": "Order Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Description",
+              "displayName": "Description",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        944,
+        48
+      ],
+      "id": "04e0499b-5e23-429f-81c3-cac5bd634ce5",
+      "name": "Append Order",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "4RkMyu0eees34HJM",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1UOGFbYwvQEFJdnkX6c3fuAfoUkbnvzeomXdtvU13X3M",
+          "mode": "list",
+          "cachedResultName": "Food Delivery System",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1UOGFbYwvQEFJdnkX6c3fuAfoUkbnvzeomXdtvU13X3M/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 541751037,
+          "mode": "list",
+          "cachedResultName": "FAQ",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1UOGFbYwvQEFJdnkX6c3fuAfoUkbnvzeomXdtvU13X3M/edit#gid=541751037"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        1120,
+        48
+      ],
+      "id": "e7459512-e341-46ff-bce9-782051dde387",
+      "name": "Get FAQ",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "4RkMyu0eees34HJM",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Inventory": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append Order": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get FAQ": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "5e8c9e57-e69d-4d6f-970e-f78825a06198",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "c71a679941db402bba480dbeab569ea301cdfe966b01a6b54b278e717f22f125"
+  },
+  "id": "woHrL6CgFAv5CfR4",
+  "tags": []
+}
